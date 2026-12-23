@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#243044" />
+    <title>FrameLator · Live</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <style>
+      :root { --bg: #1b2433; --panel: #243044; --text: #eef3fa; --muted: #9fb0c8; --accent: #6aa9ff; --size: 26px; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+        font-family: "Tajawal", "Segoe UI", "Noto Sans", system-ui, sans-serif; }
+      body { display: flex; flex-direction: column; }
+      header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
+        position: sticky; top: 0; border-bottom: 1px solid #38475f; }
+      header b { font-size: 16px; flex: 1; }
+      header select { background: #34435c; color: var(--text); border: 1px solid #4b5d7b; border-radius: 10px; height: 38px;
+        padding: 0 6px; font-size: 14px; max-width: 9.5em; }
+      .ctl { padding: 10px 14px 4px; background: var(--panel); border-bottom: 1px solid #4b5d7b;
+        font-family: "Segoe UI", system-ui, sans-serif; font-size: 15px; }
+      .ctl h4 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+      .ctl label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; cursor: pointer; }
+      .ctl input { width: 20px; height: 20px; accent-color: var(--accent); }
+      .ctl .err { color: #ff8a8a; font-size: 13px; padding: 4px 0; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: #d33; }
+      .dot.on { background: #3c6; }
+      button { background: #34435c; color: var(--text); border: 1px solid #4b5d7b; border-radius: 10px;
+        min-width: 44px; height: 38px; font-size: 16px; cursor: pointer; }
+      button.on { border-color: var(--accent); color: var(--accent); }
+      main { flex: 1; overflow-y: auto; padding: 12px 14px 40px; }
+      .line { padding: 10px 0; border-bottom: 1px solid #38475f; }
+      .meta { display: flex; gap: 8px; align-items: baseline; }
+      .when { font-size: 12px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+      .en { font-size: 13px; color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; }
+      .text { font-size: var(--size); line-height: 1.45; margin-top: 2px; unicode-bidi: plaintext; text-align: start; }
+      body.no-en .en { display: none; }
+      .empty { color: var(--muted); text-align: center; margin-top: 30vh; font-size: 16px; }
+      /* "Live translations" switched off in the app */
+      .paused { padding: 10px 14px; background: #34435c; color: var(--accent); font-size: 14px; text-align: center;
+        border-bottom: 1px solid #4b5d7b; font-family: "Segoe UI", system-ui, sans-serif; }
+      .paused[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="dot" id="dot"></span>
+      <b>FrameLator</b>
+      <button id="snap" title="Translate the whole picture" data-i18n-title hidden>📷</button>
+      <button id="ctl" title="Switches" data-i18n-title hidden>⚙</button>
+      <button id="en" class="on" title="Show the English" data-i18n-title>EN</button>
+      <button id="smaller" title="Smaller text" data-i18n-title>A−</button>
+      <button id="bigger" title="Bigger text" data-i18n-title>A+</button>
+      <select id="ui" title="Language" data-i18n-title aria-label="Language"></select>
+    </header>
+    <!-- the app's switches, when it allows changes from this page -->
+    <div class="ctl" id="ctl-panel" hidden></div>
+    <div class="paused" id="paused" hidden data-i18n>Paused: Live translations are switched off in FrameLator.</div>
+    <main id="list"><div class="empty" id="empty" data-i18n>Waiting for translations…</div></main>
+    <script src="i18n.js"></script>
+    <script src="snapshot.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      // The page's own words in the app's interface language (its dictionary comes from the app).
+      const t = (en, vars) => I18N.t(en, vars);
+      let uiLang = "en";
+      // this device's language among the app's (es-AR → es-MX, zh-TW → zh-Hant …), or null
+      function deviceLang() {
+        const codes = I18N.UI_LANGS.map((l) => l.code);
+        for (const raw of navigator.languages || [navigator.language || ""]) {
+          const l = String(raw), base = l.split("-")[0].toLowerCase();
+          if (codes.includes(l)) return l;
+          if (base === "zh") return /TW|HK|MO|Hant/i.test(l) ? "zh-Hant" : "zh-Hans";
+          if (base === "es") return /ES$/i.test(l) ? "es-ES" : "es-MX";
+          if (base === "pt") return "pt-BR";
+          if (base === "tl") return "fil";
+          if (codes.includes(base)) return base;
+        }
+        return null;
+      }
+      const uiSel = $("ui");
+      for (const l of I18N.UI_LANGS) uiSel.add(new Option(l.name, l.code));
+      uiSel.onchange = () => { store("ui", uiSel.value); useUiLang(uiSel.value); };
+      function useUiLang(code) {
+        uiLang = code;
+        uiSel.value = code;
+        const done = () => {
+          I18N.setLang(code);
+          document.title = "FrameLator · " + t("Live translations");
+          control = null; // (the switches drawn again in the language)
+          if (lastControl) showControls(lastControl);
+        };
+        if (code === "en") return done();
+        const sc = document.createElement("script");
+        sc.src = `i18n/${encodeURIComponent(code)}.js`;
+        sc.onload = done;
+        document.head.appendChild(sc);
+      }
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+      let size = Number(store("size")) || 26;
+      const applySize = () => document.documentElement.style.setProperty("--size", `${size}px`);
+      applySize();
+      $("smaller").onclick = () => { size = Math.max(14, size - 3); applySize(); store("size", size); };
+      $("bigger").onclick = () => { size = Math.min(64, size + 3); applySize(); store("size", size); };
+      const setEn = (on) => { document.body.classList.toggle("no-en", !on); $("en").classList.toggle("on", on); store("en", on ? "1" : "0"); };
+      setEn(store("en") !== "0");
+      $("en").onclick = () => setEn(document.body.classList.contains("no-en"));
+
+      // A line's segments [[text, color|null], ...] as HTML: "icon:<height>|<png>" is the game's own
+      // button icon, sized to the text like a letter (as on the PC); only PNG data URLs are drawn.
+      const segs = (list) => list.map(([text, c]) => {
+        if (text === "\n" && !c) return "<br>"; // two speakers' lines, each on its own
+        if (c === "dim") return `<span style="opacity:.6">${esc(text)}</span>`; // the other speaker, in grey
+        // a speaker name ("Dobbs:") in the game's color for it
+        if (c && /^name:#[0-9a-f]{6}$/i.test(c)) return `<span style="color:${c.slice(5)}">${esc(text)}</span>`;
+        if (!(c && c.startsWith("icon:"))) return esc(text);
+        let src = c.slice(5);
+        let h = 1.2;
+        const bar = src.indexOf("|");
+        if (bar > 0 && !src.startsWith("data:")) {
+          const rel = parseFloat(src.slice(0, bar));
+          if (rel > 0) h = Math.min(Math.max(rel / 1.2, 0.4), 1.6);
+          src = src.slice(bar + 1);
+        }
+        if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src)) return "🎮";
+        return `<img src="${src}" alt="🎮" style="height:${h.toFixed(3)}em;width:auto;vertical-align:${(0.35 - h / 2).toFixed(3)}em;margin:0 0.15em">`;
+      }).join("");
+
+      let last = 0;
+      let run = null;
+      const atBottom = () => { const m = $("list"); return m.scrollHeight - m.scrollTop - m.clientHeight < 80; };
+      async function poll() {
+        try {
+          const r = await fetch(`live.json?after=${last}`, { cache: "no-store" });
+          const d = await r.json();
+          // the app started again: its line ids start again too
+          if (run !== null && d.run !== run) last = 0;
+          run = d.run;
+          $("dot").classList.add("on");
+          $("paused").hidden = d.live !== false;
+          // the page's language: the one picked here, else this device's, else the app's
+          const want = store("ui") || deviceLang() || d.ui || "en";
+          if (want !== uiLang) useUiLang(want);
+          $("snap").hidden = d.snap !== true;
+          showControls(d.control || null);
+          const rtl = !!(d.lang && d.lang.rtl);
+          if (d.lang && d.lang.code) document.documentElement.lang = d.lang.code;
+          if (d.lines.length) {
+            const stick = atBottom();
+            $("empty")?.remove();
+            for (const l of d.lines) {
+              last = Math.max(last, l.id);
+              const el = document.createElement("div");
+              el.className = "line";
+              const t = l.at ? new Date(l.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : "";
+              el.innerHTML = `<div class="meta"><span class="when">${t}</span><span class="en">${l.en_segs?.length ? segs(l.en_segs) : esc(l.en)}</span></div>
+                <div class="text" dir="${rtl ? "rtl" : "ltr"}">${l.segs?.length ? segs(l.segs) : esc(l.text)}</div>`;
+              // the same line sent again with the game's colors (same area and start): it replaces the first
+              const key = `${l.area}|${l.at}`;
+              el.dataset.key = key;
+              const old = l.at ? [...$("list").children].reverse().find((e) => e.dataset.key === key) : null;
+              if (old) old.replaceWith(el);
+              else $("list").appendChild(el);
+            }
+            while ($("list").children.length > 200) $("list").firstElementChild.remove();
+            if (stick) $("list").scrollTop = $("list").scrollHeight;
+          }
+        } catch {
+          $("dot").classList.remove("on");
+        }
+        setTimeout(poll, 700);
+      }
+      poll();
+    </script>
+    <script>
+      // The app's switches (overlays, live translations, read areas, game pages): shown with ⚙ when the app allows
+      // changes from this page; a change goes to the app at once.
+      let control = null, ctlBusy = false, lastControl = null;
+      $("ctl").onclick = () => { $("ctl-panel").hidden = !$("ctl-panel").hidden; };
+      function showControls(c) {
+        lastControl = c;
+        $("ctl").hidden = !c;
+        if (!c) { $("ctl-panel").hidden = true; control = null; return; }
+        // (not redrawn while a change is on its way, nor when nothing changed)
+        if (ctlBusy || JSON.stringify(c) === JSON.stringify(control)) return;
+        control = c;
+        const row = (what, id, name, on) =>
+          `<label><span>${esc(name)}</span><input type="checkbox" data-what="${what}" data-id="${esc(id)}" ${on ? "checked" : ""}></label>`;
+        const pick = (n) => (typeof n === "string" ? n : (n && (n[uiLang] || n.en)) || "");
+        let html = "";
+        if (c.langs && c.langs.length) {
+          html += `<h4>${esc(t("Translate into"))}</h4><label><select data-what="lang" style="width:100%;height:38px;border-radius:10px;background:#34435c;color:var(--text);border:1px solid #4b5d7b;font-size:15px">` +
+            c.langs.map((l) => `<option value="${esc(l.code)}" ${l.code === c.lang ? "selected" : ""}>${esc(l.native)} — ${esc(l.name)}</option>`).join("") + `</select></label>`;
+        }
+        html += `<h4>${esc(t("Show"))}</h4>${row("overlays", "", t("Overlays on the game"), c.overlays)}${row("live", "", t("Live translations"), c.live)}`;
+        if (c.areas.length) html += `<h4>${esc(t("Read areas"))}</h4>` + c.areas.map((a) => row("area", a.id, t(a.name || a.id), a.on)).join("");
+        if (c.pages.length) html += `<h4>${esc(t("Game pages"))}</h4>` + c.pages.map((p) => row("page", p.id, pick(p.name) || p.id, p.on)).join("");
+        $("ctl-panel").innerHTML = html + `<div class="err" id="ctl-err" hidden></div>`;
+      }
+      $("ctl-panel").addEventListener("change", async (e) => {
+        const el = e.target.closest("input[data-what], select[data-what]");
+        if (!el) return;
+        ctlBusy = true;
+        const lang = el.tagName === "SELECT";
+        try {
+          const body = lang ? { what: "lang", id: el.value, on: true } : { what: el.dataset.what, id: el.dataset.id, on: el.checked };
+          const r = await fetch("control", { method: "POST", cache: "no-store", body: JSON.stringify(body) });
+          if (!r.ok) throw new Error(await r.text());
+          ctlBusy = false;
+          control = null;
+          showControls(await r.json());
+        } catch (err) {
+          ctlBusy = false;
+          if (lang) el.value = control ? control.lang : el.value;
+          else el.checked = !el.checked;
+          const m = $("ctl-err");
+          if (m) { m.hidden = false; m.textContent = t("Could not change it: {e}", { e: err.message || err }); }
+        }
+      });
+
+      // A snapshot: the whole picture in the game, its text translated in place (made by the app on the PC).
+      $("snap").onclick = async () => {
+        const b = $("snap");
+        if (b.disabled) return;
+        b.disabled = true;
+        b.textContent = "⏳";
+        try {
+          const r = await fetch("snapshot", { method: "POST", cache: "no-store" });
+          if (!r.ok) throw new Error(await r.text());
+          const snap = await r.json();
+          await Snap.show(snap, {
+            labels: { translated: t("Translated"), original: t("Original"), save: t("Save"), close: t("Close") },
+            info: `${snap.blocks.length} · ${(snap.ms / 1000).toFixed(1)} s`,
+            actions: {
+              save: (canvas, s, translated) => {
+                const a = document.createElement("a");
+                a.href = canvas.toDataURL("image/png");
+                a.download = `framelator_${s.id}_${translated ? s.lang : "original"}.png`;
+                a.click();
+              },
+            },
+          });
+        } catch (e) {
+          alert(t("Could not translate the picture: {e}", { e: e.message || e }));
+        } finally {
+          b.disabled = false;
+          b.textContent = "📷";
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VI Translator</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="logo.png" />
+  </head>
+  <body>
+    <header>
+      <!-- left: who we are, and Play / Setup -->
+      <div class="hd-start">
+        <div class="brand">
+          <img class="logo" src="logo.png" alt="" />
+          <div class="brand-text"><span class="name">VI Translator</span><span id="app-version" class="version"></span></div>
+        </div>
+        <div class="modes" role="tablist">
+          <button data-mode="setup" role="tab"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-i18n>Setup</span></button>
+          <button data-mode="play" role="tab"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-i18n>Play</span></button>
+        </div>
+      </div>
+      <!-- middle: what's happening -->
+      <div class="hd-mid">
+        <div id="status" class="pill"><span class="dot"></span><span id="status-text" data-i18n>Starting…</span></div>
+        <button id="tv-pill" class="pill tv-pill hidden"><span class="dot"></span><span id="tv-pill-text" dir="ltr"></span></button>
+      </div>
+      <!-- right: quick switches, then the app's own settings -->
+      <div class="hd-end">
+        <button id="rec" class="rec hidden" data-i18n-title title="Saving frames to disk — click to stop and open the folder">● Saving frames</button>
+        <span id="saved" class="saved"></span>
+        <div class="chips">
+          <label class="switch" data-i18n-title title="Show the translation on top of the game window">
+            <span data-i18n>Overlays</span>
+            <input type="checkbox" id="overlays_enabled" /><span class="track"></span>
+          </label>
+          <label class="switch" data-i18n-title title="Keep listing every translation here and on the home-network page, even with the overlays off">
+            <span data-i18n>Live translations</span>
+            <input type="checkbox" id="live_translations" /><span class="track"></span>
+          </label>
+          <label class="switch" data-i18n-title title="Show the live picture in this window">
+            <span data-i18n>Preview</span>
+            <input type="checkbox" id="preview-on" /><span class="track"></span>
+          </label>
+        </div>
+        <span class="hd-sep"></span>
+        <label class="lang-pick" data-i18n-title title="App language">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>
+          <select id="ui-lang" class="ui-lang"></select>
+        </label>
+        <button id="theme" class="icon-btn" data-i18n-title title="Switch between light and dark">
+          <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="update-bar" class="update-bar hidden">
+      <span id="update-text"></span>
+      <button id="update-now" class="btn" data-i18n>Update now</button>
+      <button id="update-later" class="link" data-i18n>Later</button>
+    </div>
+
+    <main>
+      <section class="stage">
+        <div class="toolbar">
+          <button id="add-area" class="btn" data-i18n>＋ Add read area</button>
+          <label class="check"><input type="checkbox" id="show-sample" checked /> <span data-i18n>Show sample text</span></label>
+          <input type="text" id="sample-text" class="sample" dir="auto" value="هذا نص تجريبي لمعاينة شكل *الترجمة* على الشاشة" />
+          <span id="drag-hint" class="hint" data-i18n>Drag a box to move it, drag its corners to resize.</span>
+        </div>
+        <div id="viewport" class="viewport">
+          <div id="frame-wrap" class="frame-wrap">
+            <img id="frame" alt="" draggable="false" />
+            <canvas id="frame-gl" hidden></canvas>
+            <div id="fps" class="fps-badge" hidden></div>
+            <div id="screen-layer" class="layer" style="pointer-events: none; line-height: normal"></div>
+            <div id="layer" class="layer"></div>
+          </div>
+          <div id="empty" class="empty">
+            <div class="empty-title" data-i18n>No picture yet</div>
+            <div id="empty-msg" data-i18n-html>Pick the window to capture in <b>Source</b>.</div>
+          </div>
+          <!-- the live picture switched off (header "Preview" chip) -->
+          <div id="preview-off" class="preview-off">
+            <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            <div class="empty-title" data-i18n>Preview is off</div>
+            <div data-i18n>Translations keep working. Turn it on to see the game here.</div>
+            <button id="preview-on-2" class="btn" data-i18n>Turn on preview</button>
+          </div>
+          <!-- Play: translate the whole picture now -->
+          <button id="snap-btn" class="fs-btn snap-btn" data-i18n-title title="Translate the whole picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+          <!-- Play: the preview full screen (and back) -->
+          <button id="fullscreen" class="fs-btn" data-i18n-title title="Full screen">
+            <svg class="fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <svg class="fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          </button>
+        </div>
+        <div id="split" class="split" data-i18n-title title="Drag to resize the live translations"></div>
+        <div class="log-wrap" id="log-wrap">
+          <div class="log-head"><span data-i18n>Live translations</span> <span id="log-paused" class="badge" data-i18n hidden>Paused</span> <button id="clear-log" class="link" data-i18n>clear</button></div>
+          <div id="log" class="log"></div>
+        </div>
+      </section>
+
+      <!-- Play: what is running, at a glance -->
+      <section class="play-side" id="play-side">
+        <div class="glance">
+          <div class="glance-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+          <div class="glance-body">
+            <div class="k" data-i18n>Picture source</div>
+            <div class="v" id="ps-source">—</div>
+            <div class="s" id="ps-status"></div>
+          </div>
+          <button class="link" data-go="source" data-i18n>Change</button>
+        </div>
+        <div class="glance">
+          <div class="glance-icon"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></div>
+          <div class="glance-body">
+            <div class="k" data-i18n>Language</div>
+            <div class="v" id="ps-lang">—</div>
+            <div class="s" id="ps-engine"></div>
+          </div>
+          <button class="link" data-go="translator" data-i18n>Change</button>
+        </div>
+        <div class="glance">
+          <div class="glance-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/><rect x="13" y="13" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/></svg></div>
+          <div class="glance-body">
+            <div class="k" data-i18n>Read areas</div>
+            <div class="v" id="ps-areas">—</div>
+            <div class="s" id="ps-profile"></div>
+          </div>
+          <button class="link" data-go="areas" data-i18n>Change</button>
+        </div>
+      </section>
+
+      <nav class="rail tabs">
+        <button data-tab="source" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i18n>Source</span></button>
+        <button data-tab="show"><svg viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4"/><path d="M2 20h.01"/></svg><span data-i18n>Show on</span></button>
+        <button data-tab="snapshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span data-i18n>Snapshot</span></button>
+        <button data-tab="translator"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg><span data-i18n>Translator</span></button>
+        <!-- the game profile and its parts: they all belong to the profile in use -->
+        <div class="rail-group" id="rail-profile">
+          <button data-tab="profile"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="14" r="1"/></svg><span data-i18n>Game profile</span></button>
+          <button data-tab="areas"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/><rect x="13" y="13" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/></svg><span data-i18n>Read areas</span></button>
+          <button data-tab="pages"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h10"/></svg><span data-i18n>Game pages</span></button>
+        </div>
+      </nav>
+
+      <aside>
+
+        <div class="tab" id="tab-source">
+          <h3 data-i18n>Picture source</h3>
+          <p class="muted" data-i18n>A window (only that window is read, even when covered), a capture card, or a source in OBS.</p>
+          <div class="row">
+            <select id="window_title" class="grow"></select>
+            <button id="refresh-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
+          </div>
+          <!-- Xbox remote play in a window of the app (Microsoft's web player) -->
+          <div id="xbox-row" class="callout" hidden>
+            <p data-i18n>Sign in with your Microsoft account in the player's window, choose your console and play there. A controller connected to this PC plays in it.</p>
+            <button id="xbox-open" class="btn" data-i18n>Open the Xbox player</button>
+          </div>
+          <!-- PS5 remote play in the app (chiaki-ng): linked once in three steps (PSN, the PS5, its PIN),
+               then the linked PS5 with Wake, Unlink and the stream's quality (drawn by app.js) -->
+          <div id="ps5-panel" hidden></div>
+          <p id="obs-card-hint" class="muted small" data-i18n-html>Capture card already used by OBS? OBS keeps it to itself — pick the card's <b>OBS source</b> instead.</p>
+          <!-- a window that shows the game with other things around it: only its game part is read -->
+          <div id="source-part" class="part-row">
+            <div class="part-text"><b data-i18n>Part of the window</b> <span id="source-part-state" class="muted small"></span></div>
+            <button id="source-part-choose" class="btn" data-i18n>Choose the game's part</button>
+            <button id="source-part-clear" class="link" data-i18n>Whole window</button>
+          </div>
+          <p id="source-part-hint" class="muted small" data-i18n>For an app that shows the game with its own panels and buttons around it (a streaming or upscaling app): read only the game.</p>
+          <!-- a capture card: its sound on this PC's speakers (the app reads only its picture) -->
+          <div id="card-sound" hidden>
+            <label class="check"><input type="checkbox" id="card_sound" /> <span data-i18n>Play the card's sound on this PC</span></label>
+            <div class="row" id="card-sound-opts">
+              <select id="card_sound_input" class="grow"></select>
+              <input type="range" id="card_sound_volume" min="0" max="100" step="5" data-i18n-title title="Volume" style="width:110px" />
+            </div>
+            <div id="card-sound-status" class="muted small"></div>
+          </div>
+          <div id="source-status" class="callout"></div>
+
+          <h3>OBS</h3>
+          <p class="muted small" data-i18n-html>To read OBS sources, turn on <b>Tools → WebSocket Server Settings → Enable WebSocket server</b> in OBS, then enter its port and password below and press <b>Connect</b>.</p>
+          <div class="row bottom">
+            <div class="field port"><label for="obs_port" data-i18n>Port</label><input type="number" id="obs_port" min="1" max="65535" /></div>
+            <div class="field grow"><label for="obs_password" data-i18n>Password</label><input type="password" id="obs_password" autocomplete="off" /></div>
+            <button id="obs-connect" class="btn" data-i18n>Connect</button>
+          </div>
+          <div id="obs-status" class="callout" data-i18n>Not connected yet.</div>
+
+          <h3 data-i18n>Timing</h3>
+          <div class="form" id="timing-form"></div>
+        </div>
+
+        <!-- where the translations are shown besides the PC: a TV, other devices, OBS -->
+        <div class="tab hidden" id="tab-show">
+          <h3 data-i18n>Overlays on this PC</h3>
+          <p class="hint" data-i18n>The translations are drawn over the game's window. Pick another window when you read the picture from a capture card, OBS or another app's camera, but watch the game in this window.</p>
+          <div class="row">
+            <select id="overlay_window" class="grow"></select>
+            <button id="refresh-overlay-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
+          </div>
+          <div id="overlay-part" class="part-row">
+            <div class="part-text"><b data-i18n>Part of the window</b> <span id="overlay-part-state" class="muted small"></span></div>
+            <button id="overlay-part-choose" class="btn" data-i18n>Choose the game's part</button>
+            <button id="overlay-part-clear" class="link" data-i18n>Whole window</button>
+          </div>
+          <div id="overlay-status" class="callout"></div>
+
+          <h3 data-i18n>Virtual camera</h3>
+          <p class="hint" data-i18n>Send the game with its translations as a webcam to other apps (Discord, Zoom, a streaming app): pick "OBS Virtual Camera" as the camera there. It uses the camera OBS Studio installs; OBS itself needn't be open, but its own Start Virtual Camera must be off.</p>
+          <label class="check"><input type="checkbox" id="virtual_camera" /> <span data-i18n>Send as a camera</span></label>
+          <div id="vcam-status" class="callout"></div>
+
+          <h3 data-i18n>Show on a TV</h3>
+          <p class="hint" data-i18n>The translations over the game on a Google TV, Android TV, LG or Samsung TV, with the VI Translator app. Open the app on the TV, then connect it here with the code it shows.</p>
+          <button id="tv-find" class="btn wide" data-i18n>Connect a TV</button>
+          <div id="tv-found" class="tv-list"></div>
+          <div id="tv-connected" class="tv-list"></div>
+
+          <h3 data-i18n>Live translations on other devices</h3>
+          <label class="check"><input type="checkbox" id="lan-on" /> <span data-i18n>Share on my home network</span></label>
+          <div id="lan-info" class="callout"></div>
+          <label class="check"><input type="checkbox" id="lan-control" /> <span data-i18n>Allow changes from that page</span></label>
+          <p class="muted small" data-i18n>Lets the page switch the overlays and the live translations, and show or hide read areas and game pages.</p>
+
+          <h3>OBS</h3>
+          <p class="muted small" data-i18n-html>Show the translation in OBS: add a <b>Browser Source</b> above your capture card source with this URL, width and height the same as your canvas (e.g. 1920 × 1080):</p>
+          <div class="row">
+            <input type="text" id="obs-url" class="grow" readonly dir="ltr" />
+            <button id="obs-url-copy" class="btn" data-i18n>Copy</button>
+          </div>
+          <div id="obs-canvas" class="canvas-size"></div>
+
+          <h3 data-i18n>Preview</h3>
+          <div class="form" id="preview-form"></div>
+          <div id="debug-section" hidden>
+            <h3 data-i18n>Debugging</h3>
+            <p class="muted small" data-i18n>Tools for developing the app.</p>
+            <div class="form" id="debug-form"></div>
+          </div>
+        </div>
+
+        <div class="tab hidden" id="tab-profile">
+          <h3 data-i18n>Game profile</h3>
+          <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
+          <div id="profile-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-pages">
+          <div class="lock-note" data-lock></div>
+          <h3 data-i18n>Game pages</h3>
+          <p class="muted" data-i18n>The game's own pages that get a hand-made translation, in the game's look.</p>
+          <div id="pages-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-snapshot">
+          <h3 data-i18n>Snapshot</h3>
+          <p class="muted" data-i18n>Translates all the text on the game's picture at once and shows it over the picture, like a translated photo: menus, the map, the phone, a car's stats.</p>
+          <button id="snap-take" class="btn wide" data-i18n>Translate the whole picture</button>
+          <div id="snap-status" class="callout" hidden></div>
+          <div id="snap-last" class="snap-last"></div>
+          <h3 data-i18n>Snapshot service</h3>
+          <div class="form" id="snap-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-translator">
+          <h3 data-i18n>Language</h3>
+          <div class="field"><select id="target-lang"></select></div>
+          <p class="muted small" id="lang-note"></p>
+          <h3 data-i18n>Translation service</h3>
+          <div id="engines" class="engines"></div>
+          <div id="engine-fields"></div>
+          <p class="muted small" data-i18n>Keys are saved only on this PC, in the app's settings file.</p>
+
+          <h3 data-i18n>Translation memory</h3>
+          <p class="muted small" data-i18n>Remembers every translated line and reuses it instantly the next time it appears — no translator call, and no waiting for the line to settle.</p>
+          <div class="form" id="memory-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-areas">
+          <div class="lock-note" data-lock></div>
+          <h3 data-i18n>Read areas</h3>
+          <p class="muted" data-i18n>Each area is read separately. Position and size are a percentage of the window, so they stay right if the window is resized.</p>
+          <div id="area-list"></div>
+          <button id="add-area-2" class="btn wide" data-i18n>＋ Add read area</button>
+        </div>
+
+      </aside>
+    </main>
+
+    <script src="i18n.js"></script>
+    <script src="i18n/ar.js"></script>
+    <script src="i18n/hi.js"></script>
+    <script src="i18n/bn.js"></script>
+    <script src="i18n/ur.js"></script>
+    <script src="i18n/id.js"></script>
+    <script src="i18n/tr.js"></script>
+    <script src="i18n/vi.js"></script>
+    <script src="i18n/fa.js"></script>
+    <script src="i18n/th.js"></script>
+    <script src="i18n/ta.js"></script>
+    <script src="i18n/te.js"></script>
+    <script src="i18n/mr.js"></script>
+    <script src="i18n/uk.js"></script>
+    <script src="i18n/nl.js"></script>
+    <script src="i18n/fil.js"></script>
+    <script src="i18n/ms.js"></script>
+    <script src="i18n/sw.js"></script>
+    <script src="i18n/ro.js"></script>
+    <script src="i18n/el.js"></script>
+    <script src="i18n/cs.js"></script>
+    <script src="i18n/fr.js"></script>
+    <script src="i18n/it.js"></script>
+    <script src="i18n/de.js"></script>
+    <script src="i18n/ru.js"></script>
+    <script src="i18n/ja.js"></script>
+    <script src="i18n/pl.js"></script>
+    <script src="i18n/ko.js"></script>
+    <script src="i18n/zh-Hans.js"></script>
+    <script src="i18n/zh-Hant.js"></script>
+    <script src="i18n/es-MX.js"></script>
+    <script src="i18n/es-ES.js"></script>
+    <script src="i18n/pt-BR.js"></script>
+    <script src="common.js"></script>
+    <script src="snapshot.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+module vi_translator_ffiFFI {
+    header "vi_translator_ffiFFI.h"
+    export *
+}

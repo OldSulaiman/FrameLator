@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["core", "core/ffi"]
+# `cargo build` / `cargo test` at the top build the desktop app (and its core); the phone library
+# (core/ffi) is built on its own: see core/README.md
+default-members = ["core/ffi"]
+
+[workspace.package]
+# the app's version (the release workflow sets it from the tag)
+version = "1.3.9"
+
+# Optimise dependencies even in debug builds (image scaling and ONNX glue are slow unoptimised).
+[profile.dev.package."*"]
+opt-level = 2
+
+# our own pixel loops (preview shrinking, OCR prep) need some optimisation even in dev builds
+[profile.dev]
+opt-level = 1

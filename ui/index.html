@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FrameLator</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="framelator.css" />
+    <link rel="icon" href="logo.svg" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><img src="logo.svg" alt="" /><span class="name" dir="ltr">FrameLator</span></div>
+      <div class="modes" role="tablist">
+        <button data-mode="play" role="tab" data-i18n>Watch</button>
+        <button data-mode="setup" role="tab" data-i18n>Set up</button>
+      </div>
+      <div id="status" class="status"><span class="dot"></span><span id="status-text" data-i18n>Starting…</span></div>
+      <span id="saved" class="saved"></span>
+      <label class="switch" data-i18n-title title="Draw the translation over the game's picture">
+        <span data-i18n>Translation on the picture</span><input type="checkbox" id="overlays_enabled" /><span class="track"></span></label>
+      <label class="switch" data-i18n-title title="List every translated line as it comes">
+        <span data-i18n>Live translations</span><input type="checkbox" id="live_translations" /><span class="track"></span></label>
+      <select id="ui-lang" class="ui-lang" data-i18n-title title="App language"></select>
+      <button id="theme" class="icon-btn">
+        <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <nav class="side tabs">
+        <h2 data-i18n>Picture</h2>
+        <button data-tab="framegen"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="13" height="9.5" rx="2"/><path d="M18.5 10.5h1a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-1"/></svg><span data-i18n>Frames</span></button>
+        <button data-tab="colour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7.5M12 12h9M12 16h7.5"/></svg><span data-i18n>Colours</span></button>
+        <button data-tab="source"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11v2M11 11v2M15 11h2"/></svg><span data-i18n>Card and sound</span></button>
+        <h2 data-i18n>Translation</h2>
+        <button data-tab="translator"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg><span data-i18n>Language and service</span></button>
+        <button data-tab="profile"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16.5" cy="12.5" r="1.2"/></svg><span data-i18n>Game profile</span></button>
+        <button data-tab="areas"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span data-i18n>Read areas</span></button>
+        <button data-tab="pages"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h6M7 16h10"/></svg><span data-i18n>Game pages</span></button>
+        <button data-tab="snapshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span data-i18n>Snapshot</span></button>
+        <h2 data-i18n>Sharing</h2>
+        <button data-tab="show"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span data-i18n>On your phone</span></button>
+      </nav>
+
+      <section class="stage">
+        <div class="toolbar">
+          <button id="add-area" class="btn primary" data-i18n>＋ Add read area</button>
+          <label class="check"><input type="checkbox" id="show-sample" checked /> <span data-i18n>Show sample text</span></label>
+          <input type="text" id="sample-text" class="sample" dir="auto" value="هذا نص تجريبي لمعاينة شكل *الترجمة* على الشاشة" />
+          <span id="drag-hint" class="hint" data-i18n>Drag a box to move it, drag its corners to resize.</span>
+        </div>
+        <div id="viewport" class="viewport">
+          <div id="frame-wrap" class="frame-wrap">
+            <img id="frame" alt="" draggable="false" />
+            <canvas id="frame-gl" hidden></canvas>
+            <div id="screen-layer" class="layer" style="pointer-events: none; line-height: normal"></div>
+            <div id="layer" class="layer"></div>
+          </div>
+          <div id="empty" class="empty">
+            <img src="logo.svg" alt="" />
+            <div class="empty-title" data-i18n>Waiting for the console</div>
+            <div id="empty-msg" data-i18n>Connect the capture card and turn on the console.</div>
+            <button class="btn" data-go="source" data-i18n>Choose the card</button>
+          </div>
+          <div id="preview-off" class="preview-off">
+            <div class="empty-title" data-i18n>The picture is hidden</div>
+            <button id="preview-on-2" class="btn primary" data-i18n>Show the picture</button>
+          </div>
+          <button id="snap-btn" class="fs-btn snap-btn" data-i18n-title title="Translate the whole picture"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></button>
+          <button id="fullscreen" class="fs-btn" data-i18n-title title="Full screen">
+            <svg class="fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <svg class="fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          </button>
+        </div>
+
+        <div id="deck" class="deck">
+          <div id="deck-warning" class="deck-warning" hidden></div>
+          <div class="reel">
+            <div class="fps"><b id="fg-fps">0</b><span data-i18n>fps</span></div>
+            <div class="strip-wrap">
+              <div id="strip" class="strip" dir="ltr" aria-hidden="true"></div>
+              <div class="legend"><span class="real"><i></i><span id="n-real">0</span> <span data-i18n>from the game</span></span><span class="gen"><i></i><span id="n-gen">0</span> <span data-i18n>generated</span></span></div>
+            </div>
+          </div>
+          <div class="controls">
+            <label class="switch gen"><input type="checkbox" data-k="genEnabled" /><span class="track"></span><span data-i18n>Generate frames</span></label>
+            <label class="switch"><input type="checkbox" data-k="lowLatency" /><span class="track"></span><span data-i18n>Speed mode</span></label>
+            <span class="grow"></span>
+            <button id="fg-mute" class="icon-btn" data-i18n-title title="Mute (M)"></button>
+            <input type="range" id="fg-vol" min="0" max="1" step="0.01" data-i18n-title title="Volume" />
+            <select id="fg-out" data-i18n-title title="Sound output"></select>
+            <button id="fg-shot" class="icon-btn" data-i18n-title title="Save the picture (C)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+            <button id="fg-rec" class="icon-btn" data-i18n-title title="Record video (R)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5" style="fill: currentColor; stroke: none"/></svg><span id="fg-rec-time"></span></button>
+            <button id="fg-fs" class="icon-btn" data-i18n-title title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          </div>
+        </div>
+
+        <div id="split" class="split" data-i18n-title title="Drag to resize the live translations"></div>
+        <div class="log-wrap" id="log-wrap">
+          <div class="log-head"><span data-i18n>Live translations</span> <span id="log-paused" class="badge" data-i18n hidden>Paused</span> <button id="clear-log" class="link" data-i18n>clear</button></div>
+          <div id="log" class="log"></div>
+        </div>
+
+        <div class="play-side" id="play-side">
+          <button class="glance" data-go="source"><span class="k" data-i18n>Picture source</span><span class="v" id="ps-source">—</span><span class="s" id="ps-status"></span></button>
+          <button class="glance" data-go="translator"><span class="k" data-i18n>Language</span><span class="v" id="ps-lang">—</span><span class="s" id="ps-engine"></span></button>
+          <button class="glance" data-go="areas"><span class="k" data-i18n>Read areas</span><span class="v" id="ps-areas">—</span><span class="s" id="ps-profile"></span></button>
+        </div>
+      </section>
+
+      <aside>
+        <div class="tab" id="tab-framegen">
+          <h3 data-i18n>Frame generation</h3>
+          <p class="muted" data-i18n>Adds a frame between every two, so a 30 fps game plays at 60.</p>
+          <label class="line"><span data-i18n>Generate frames</span><span class="switch gen"><input type="checkbox" data-k="genEnabled" /><span class="track"></span></span></label>
+          <label class="line"><span><span data-i18n>Speed mode</span><small data-i18n>Less delay, lower quality</small></span><span class="switch"><input type="checkbox" data-k="lowLatency" /><span class="track"></span></span></label>
+          <div class="field"><label for="k-mode" data-i18n>Generator</label>
+            <select id="k-mode" data-k="mode"><option value="4" data-i18n>Hybrid (best)</option><option value="1">Apple ML</option><option value="3">Metal Flow</option><option value="2" data-i18n>MetalFX (experimental)</option></select></div>
+          <label class="line"><span data-i18n>Protect text and the map</span><span class="switch"><input type="checkbox" data-k="protect" /><span class="track"></span></span></label>
+          <label class="line"><span data-i18n>Colour the protected parts</span><span class="switch"><input type="checkbox" data-k="showMask" /><span class="track"></span></span></label>
+          <div class="slide"><label for="k-buf" data-i18n>Safety margin (frames)</label><output data-v="bufferFrames"></output><input id="k-buf" type="range" data-k="bufferFrames" min="1" max="6" step="1" /><small data-i18n>Raise it if you see stutter. Each frame adds about 17 ms.</small></div>
+          <h3 data-i18n>Sharpness</h3>
+          <label class="line"><span data-i18n>Sharpen the picture</span><span class="switch"><input type="checkbox" data-k="sharpen" /><span class="track"></span></span></label>
+          <div class="slide"><label for="k-sharp" data-i18n>Strength</label><output data-v="sharpness"></output><input id="k-sharp" type="range" data-k="sharpness" min="0" max="1" step="0.05" /></div>
+          <div class="field"><label for="k-enh" data-i18n>Smooth the edges</label>
+            <select id="k-enh" data-k="enhance"><option value="0" data-i18n>Off</option><option value="1">FXAA</option><option value="2" data-i18n>Supersample 4K (heavy)</option></select></div>
+          <h3 data-i18n>Numbers</h3>
+          <dl id="fg-stats" class="stats"></dl>
+          <h3 data-i18n>Keys</h3>
+          <dl class="keys">
+            <dt>F</dt><dd data-i18n>Full screen</dd><dt>G</dt><dd data-i18n>Generate frames</dd><dt>K</dt><dd data-i18n>Speed mode</dd>
+            <dt>1–4</dt><dd data-i18n>Generator</dd><dt>S</dt><dd data-i18n>Sharpen the picture</dd><dt>M</dt><dd data-i18n>Mute</dd>
+            <dt>C</dt><dd data-i18n>Save the picture</dd><dt>R</dt><dd data-i18n>Record video</dd>
+          </dl>
+        </div>
+
+        <div class="tab hidden" id="tab-colour">
+          <h3 data-i18n>Colours</h3>
+          <p class="muted" data-i18n>Changes what you see and what you record, not the console's settings.</p>
+          <div class="slide"><label for="k-br" data-i18n>Brightness</label><output data-v="brightness"></output><input id="k-br" type="range" data-k="brightness" min="-0.2" max="0.2" step="0.01" /></div>
+          <div class="slide"><label for="k-co" data-i18n>Contrast</label><output data-v="contrast"></output><input id="k-co" type="range" data-k="contrast" min="0.7" max="1.4" step="0.01" /></div>
+          <div class="slide"><label for="k-sa" data-i18n>Saturation</label><output data-v="saturation"></output><input id="k-sa" type="range" data-k="saturation" min="0" max="2" step="0.01" /></div>
+          <div class="slide"><label for="k-vi" data-i18n>Vibrance</label><output data-v="vibrance"></output><input id="k-vi" type="range" data-k="vibrance" min="0" max="1" step="0.01" /></div>
+          <div class="slide"><label for="k-ga" data-i18n>Shadows (gamma)</label><output data-v="gamma"></output><input id="k-ga" type="range" data-k="gamma" min="0.7" max="1.4" step="0.01" /></div>
+          <button class="btn wide" id="fg-reset-colour" data-i18n>Back to the original colours</button>
+        </div>
+
+        <div class="tab hidden" id="tab-source">
+          <h3 data-i18n>Capture card</h3>
+          <p class="muted" data-i18n>The console's picture comes from here. It needs 1920 × 1080.</p>
+          <div class="row">
+            <select id="window_title" class="grow"></select>
+            <button id="refresh-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
+          </div>
+          <div id="source-status" class="callout"></div>
+          <label class="line"><span data-i18n>Show the picture</span><span class="switch"><input type="checkbox" id="preview-on" /><span class="track"></span></span></label>
+          <div id="card-sound" hidden>
+            <h3 data-i18n>The card's sound</h3>
+            <label class="line"><span data-i18n>Play the card's sound on this PC</span><span class="switch"><input type="checkbox" id="card_sound" /><span class="track"></span></span></label>
+            <div id="card-sound-opts">
+              <div class="field"><label for="card_sound_input" data-i18n>Sound input</label><select id="card_sound_input"></select></div>
+              <div class="field"><label for="card_sound_volume" data-i18n>Volume</label><input type="range" id="card_sound_volume" min="0" max="100" step="5" /></div>
+            </div>
+            <div id="card-sound-status" class="muted small"></div>
+          </div>
+        </div>
+
+        <div class="tab hidden" id="tab-translator">
+          <h3 data-i18n>Language</h3>
+          <div class="field"><select id="target-lang"></select></div>
+          <p class="muted small" id="lang-note"></p>
+          <h3 data-i18n>Translation service</h3>
+          <div id="engines" class="engines"></div>
+          <div id="engine-fields"></div>
+          <p class="muted small" data-i18n>Keys are saved only on this PC, in the app's settings file.</p>
+          <h3 data-i18n>Timing</h3>
+          <div class="form" id="timing-form"></div>
+          <h3 data-i18n>Translation memory</h3>
+          <p class="muted small" data-i18n>Remembers every translated line and reuses it instantly the next time it appears — no translator call, and no waiting for the line to settle.</p>
+          <div class="form" id="memory-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-profile">
+          <h3 data-i18n>Game profile</h3>
+          <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
+          <div id="profile-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-areas">
+          <div class="lock-note" data-lock></div>
+          <h3 data-i18n>Read areas</h3>
+          <p class="muted" data-i18n>Each area is read separately. Position and size are a percentage of the window, so they stay right if the window is resized.</p>
+          <div id="area-list"></div>
+          <button id="add-area-2" class="btn wide primary" data-i18n>＋ Add read area</button>
+        </div>
+
+        <div class="tab hidden" id="tab-pages">
+          <div class="lock-note" data-lock></div>
+          <h3 data-i18n>Game pages</h3>
+          <p class="muted" data-i18n>The game's own pages that get a hand-made translation, in the game's look.</p>
+          <div id="pages-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-snapshot">
+          <h3 data-i18n>Snapshot</h3>
+          <p class="muted" data-i18n>Translates all the text on the game's picture at once and shows it over the picture, like a translated photo: menus, the map, the phone, a car's stats.</p>
+          <button id="snap-take" class="btn wide primary" data-i18n>Translate the whole picture</button>
+          <div id="snap-status" class="callout" hidden></div>
+          <div id="snap-last" class="snap-last"></div>
+          <h3 data-i18n>Snapshot service</h3>
+          <div class="form" id="snap-form"></div>
+        </div>
+
+        <div class="tab hidden" id="tab-show">
+          <h3 data-i18n>Live translations on other devices</h3>
+          <label class="line"><span data-i18n>Share on my home network</span><span class="switch"><input type="checkbox" id="lan-on" /><span class="track"></span></span></label>
+          <div id="lan-info" class="callout"></div>
+          <label class="line"><span data-i18n>Allow changes from that page</span><span class="switch"><input type="checkbox" id="lan-control" /><span class="track"></span></span></label>
+          <p class="muted small" data-i18n>Lets the page switch the overlays and the live translations, and show or hide read areas and game pages.</p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- parts app.js still addresses that this Mac app doesn't offer -->
+    <div id="unused" hidden>
+      <div id="update-bar" class="hidden"><span id="update-text"></span><button id="update-now"></button><button id="update-later"></button></div>
+      <span id="app-version"></span><div id="fps"></div><button id="rec"></button>
+      <div id="xbox-row"><button id="xbox-open"></button></div><div id="ps5-panel"></div><p id="obs-card-hint"></p>
+      <div id="source-part"><span id="source-part-state"></span><button id="source-part-choose"></button><button id="source-part-clear"></button></div><p id="source-part-hint"></p>
+      <input id="obs_port" /><input id="obs_password" /><button id="obs-connect"></button><div id="obs-status"></div><input id="obs-url" /><button id="obs-url-copy"></button><div id="obs-canvas"></div>
+      <select id="overlay_window"></select><button id="refresh-overlay-windows"></button><div id="overlay-part"><span id="overlay-part-state"></span><button id="overlay-part-choose"></button><button id="overlay-part-clear"></button></div><div id="overlay-status"></div>
+      <input type="checkbox" id="virtual_camera" /><div id="vcam-status"></div>
+      <button id="tv-pill"><span id="tv-pill-text"></span></button><button id="tv-find"></button><div id="tv-found"></div><div id="tv-connected"></div>
+      <div id="preview-form"></div><div id="debug-section"><div id="debug-form"></div></div>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="i18n/ar.js"></script>
+    <script src="i18n/hi.js"></script>
+    <script src="i18n/bn.js"></script>
+    <script src="i18n/ur.js"></script>
+    <script src="i18n/id.js"></script>
+    <script src="i18n/tr.js"></script>
+    <script src="i18n/vi.js"></script>
+    <script src="i18n/fa.js"></script>
+    <script src="i18n/th.js"></script>
+    <script src="i18n/ta.js"></script>
+    <script src="i18n/te.js"></script>
+    <script src="i18n/mr.js"></script>
+    <script src="i18n/uk.js"></script>
+    <script src="i18n/nl.js"></script>
+    <script src="i18n/fil.js"></script>
+    <script src="i18n/ms.js"></script>
+    <script src="i18n/sw.js"></script>
+    <script src="i18n/ro.js"></script>
+    <script src="i18n/el.js"></script>
+    <script src="i18n/cs.js"></script>
+    <script src="i18n/fr.js"></script>
+    <script src="i18n/it.js"></script>
+    <script src="i18n/de.js"></script>
+    <script src="i18n/ru.js"></script>
+    <script src="i18n/ja.js"></script>
+    <script src="i18n/pl.js"></script>
+    <script src="i18n/ko.js"></script>
+    <script src="i18n/zh-Hans.js"></script>
+    <script src="i18n/zh-Hant.js"></script>
+    <script src="i18n/es-MX.js"></script>
+    <script src="i18n/es-ES.js"></script>
+    <script src="i18n/pt-BR.js"></script>
+    <script src="i18n/framelator.js"></script>
+    <script src="common.js"></script>
+    <script src="snapshot.js"></script>
+    <script src="app.js"></script>
+    <script src="shell.js"></script>
+  </body>
+</html>

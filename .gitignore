@@ -1,0 +1,22 @@
+# build output
+.build/
+*.app/
+vendor/vit/target/
+vendor/build.log
+
+# parts of the upstream desktop app that FrameLator doesn't build
+vendor/vit/ps/
+vendor/vit/src-tauri/
+vendor/vit/third-party/
+vendor/vit/tools/
+vendor/vit/.github/
+vendor/vit/.gitmodules
+vendor/vit/core/bindings/
+
+# local: logs, captured game pictures, experiments, backups
+*.log
+dumps/
+probe/
+_backup-FrameGen/
+.DS_Store
+.env
