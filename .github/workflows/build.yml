@@ -1,0 +1,41 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./build.sh
+      - name: Check that it runs on its own
+        run: |
+          APP=$RUNNER_TEMP/alone/FrameLator.app
+          mkdir -p "$(dirname "$APP")" && ditto FrameLator.app "$APP"
+          codesign --verify --deep --strict "$APP"
+          otool -L "$APP/Contents/MacOS/FrameLator" | tee libs.txt
+          if grep -q "/Users/" libs.txt; then echo "still linked to the build folder"; exit 1; fi
+          mv vendor vendor-away; mv .build build-away
+          "$APP/Contents/MacOS/FrameLator" > run.txt 2>&1 & PID=$!
+          sleep 15
+          if kill -0 $PID 2>/dev/null; then echo "running after 15 s"; kill $PID; else echo "exited"; wait $PID || echo "code $?"; fi
+          cat run.txt; cat ~/Library/Logs/FrameLator/framelator.log || true
+          if grep -q "Library not loaded" run.txt; then exit 1; fi
+      - name: Zip
+        run: |
+          ditto -c -k --keepParent FrameLator.app FrameLator.zip
+          shasum -a 256 FrameLator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrameLator
+          path: FrameLator.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" FrameLator.zip --title "FrameLator ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md

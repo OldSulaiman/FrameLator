@@ -23,7 +23,11 @@ It works on the picture only. It never touches the console or the game.
 
 - A Mac with Apple silicon and macOS 26 or newer. Made and tuned on a MacBook Air M1.
 - A capture card that gives 1920 × 1080 at 60 fps. Developed with a Mirabox card and a PS5.
-- To build: Xcode Command Line Tools (`xcode-select --install`), [Rust](https://rustup.rs) and CMake.
+- To build it yourself: Xcode Command Line Tools (`xcode-select --install`), [Rust](https://rustup.rs) and CMake.
+
+## Download
+
+Get `FrameLator.zip` from [Releases](https://github.com/OldSulaiman/FrameLator/releases/latest), unzip it and move FrameLator to Applications. The app is not notarized by Apple, so macOS stops it the first time: open System Settings, Privacy & Security, scroll down and click **Open Anyway**.
 
 ## Build
 

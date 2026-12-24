@@ -42,6 +42,16 @@ cat > $APP/Contents/Info.plist <<'EOF'
 </dict>
 </plist>
 EOF
+# the translation core goes inside the app, so it opens on any Mac
+BIN=$APP/Contents/MacOS/FrameLator
+CORE=$(otool -L $BIN | awk '/libvi_translator_ffi/{print $1}')
+if [ -n "$CORE" ]; then
+  mkdir -p $APP/Contents/Frameworks
+  cp vendor/vit/target/release/libvi_translator_ffi.dylib $APP/Contents/Frameworks/
+  install_name_tool -id @rpath/libvi_translator_ffi.dylib $APP/Contents/Frameworks/libvi_translator_ffi.dylib
+  install_name_tool -change "$CORE" @executable_path/../Frameworks/libvi_translator_ffi.dylib $BIN
+  codesign --force --sign - $APP/Contents/Frameworks/libvi_translator_ffi.dylib
+fi
 codesign --force --sign - $APP
 echo "Built $(pwd)/$APP"
 touch $APP

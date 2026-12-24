@@ -11,7 +11,9 @@
 ## التشغيل
 تحتاج ماك بمعالج Apple وmacOS 26 أو أحدث، وكرت كابتشر يعطي 1920×1080 على 60 فريم.
 
-للبناء تحتاج Command Line Tools (`xcode-select --install`) و[Rust](https://rustup.rs) وCMake، وبعدها:
+**أسهل طريقة:** نزّل `FrameLator.zip` من [Releases](https://github.com/OldSulaiman/FrameLator/releases/latest)، فكه، وانقل البرنامج إلى Applications. البرنامج مو موثّق من أبل، فالماك بيوقفه أول مرة: افتح System Settings ثم Privacy & Security، وانزل تحت واضغط **Open Anyway**.
+
+لو تبي تبنيه بنفسك تحتاج Command Line Tools (`xcode-select --install`) و[Rust](https://rustup.rs) وCMake، وبعدها:
 ```
 ./build.sh
 open FrameLator.app
