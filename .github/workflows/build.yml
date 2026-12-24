@@ -18,7 +18,7 @@ jobs:
           APP=$RUNNER_TEMP/alone/FrameLator.app
           mkdir -p "$(dirname "$APP")" && ditto FrameLator.app "$APP"
           codesign --verify --deep --strict "$APP"
-          otool -L "$APP/Contents/MacOS/FrameLator" | tee libs.txt
+          otool -L "$APP/Contents/MacOS/FrameLator" | tail -n +2 | tee libs.txt
           if grep -q "/Users/" libs.txt; then echo "still linked to the build folder"; exit 1; fi
           mv vendor vendor-away; mv .build build-away
           "$APP/Contents/MacOS/FrameLator" > run.txt 2>&1 & PID=$!
